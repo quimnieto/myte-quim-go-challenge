@@ -1,7 +1,7 @@
 package catalog
 
 type repository interface {
-	FindAll() ([]Product, error)
+	FindAll(offset, limit int) ([]Product, int, error)
 }
 
 type Service struct {
@@ -14,6 +14,6 @@ func NewService(r repository) *Service {
 	}
 }
 
-func (s *Service) FindAll() ([]Product, error) {
-	return s.repository.FindAll()
+func (s *Service) FindAll(offset, limit int) ([]Product, int, error) {
+	return s.repository.FindAll(offset, limit)
 }

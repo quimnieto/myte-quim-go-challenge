@@ -8,6 +8,7 @@ import (
 
 type Response struct {
 	Products []ProductResponse `json:"products"`
+	Total    int               `json:"total"`
 }
 
 type CategoryResponse struct {
@@ -34,7 +35,12 @@ func NewHandler(s *Service) *Handler {
 func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	products, err := h.service.FindAll()
+	params := ParsePaginationParams(
+		r.URL.Query().Get("offset"),
+		r.URL.Query().Get("limit"),
+	)
+
+	products, total, err := h.service.FindAll(params.Offset, params.Limit)
 	if err != nil {
 		log.Printf("error fetching products: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -43,6 +49,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 
 	response := Response{
 		Products: h.toResponse(products),
+		Total:    total,
 	}
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {

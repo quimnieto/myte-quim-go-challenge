@@ -17,10 +17,19 @@ func NewRepository(db *gorm.DB) *Repository {
 	}
 }
 
-func (r *Repository) FindAll() ([]Product, error) {
+func (r *Repository) FindAll(offset, limit int) ([]Product, int, error) {
 	var entities []ProductEntity
-	if err := r.db.Preload("Category").Preload("Variants").Find(&entities).Error; err != nil {
-		return nil, err
+	var total int64
+
+	if err := r.db.Model(&ProductEntity{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if err := r.db.Preload("Category").Preload("Variants").
+		Offset(offset).
+		Limit(limit).
+		Find(&entities).Error; err != nil {
+		return nil, 0, err
 	}
 
 	products := make([]Product, len(entities))
@@ -28,5 +37,5 @@ func (r *Repository) FindAll() ([]Product, error) {
 		products[i] = entity.ToDomain()
 	}
 
-	return products, nil
+	return products, int(total), nil
 }
