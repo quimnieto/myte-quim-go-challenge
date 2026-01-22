@@ -1,12 +1,17 @@
 package catalog
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/mytheresa/go-hiring-challenge/app/api/category"
+	"github.com/shopspring/decimal"
+)
 
 type ProductEntity struct {
-	ID       uint                 `gorm:"primaryKey"`
-	Code     string               `gorm:"uniqueIndex;not null"`
-	Price    decimal.Decimal      `gorm:"type:decimal(10,2);not null"`
-	Variants []VariantEntity      `gorm:"foreignKey:ProductID"`
+	ID         uint                    `gorm:"primaryKey"`
+	Code       string                  `gorm:"uniqueIndex;not null"`
+	Price      decimal.Decimal         `gorm:"type:decimal(10,2);not null"`
+	CategoryID uint                    `gorm:"not null"`
+	Category   *category.CategoryEntity `gorm:"foreignKey:CategoryID"`
+	Variants   []VariantEntity         `gorm:"foreignKey:ProductID"`
 }
 
 func (ProductEntity) TableName() string {
@@ -31,11 +36,19 @@ func (e *ProductEntity) ToDomain() Product {
 		variants[i] = v.ToDomain()
 	}
 
+	var cat *category.Category
+	if e.Category != nil {
+		c := e.Category.ToDomain()
+		cat = &c
+	}
+
 	return Product{
-		ID:       e.ID,
-		Code:     e.Code,
-		Price:    e.Price,
-		Variants: variants,
+		ID:         e.ID,
+		Code:       e.Code,
+		Price:      e.Price,
+		CategoryID: e.CategoryID,
+		Category:   cat,
+		Variants:   variants,
 	}
 }
 

@@ -19,7 +19,7 @@ func NewRepository(db *gorm.DB) *Repository {
 
 func (r *Repository) FindAll() ([]Product, error) {
 	var entities []ProductEntity
-	if err := r.db.Preload("Variants").Find(&entities).Error; err != nil {
+	if err := r.db.Preload("Category").Preload("Variants").Find(&entities).Error; err != nil {
 		return nil, err
 	}
 
