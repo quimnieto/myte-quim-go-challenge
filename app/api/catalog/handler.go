@@ -40,7 +40,14 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		r.URL.Query().Get("limit"),
 	)
 
-	products, total, err := h.service.FindAll(params.Offset, params.Limit)
+	filters := FilterParams{
+		Offset:        params.Offset,
+		Limit:         params.Limit,
+		Category:      r.URL.Query().Get("category"),
+		PriceLessThan: r.URL.Query().Get("price_less_than"),
+	}
+
+	products, total, err := h.service.FindAll(filters)
 	if err != nil {
 		log.Printf("error fetching products: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)

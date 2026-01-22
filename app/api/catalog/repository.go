@@ -17,17 +17,28 @@ func NewRepository(db *gorm.DB) *Repository {
 	}
 }
 
-func (r *Repository) FindAll(offset, limit int) ([]Product, int, error) {
+func (r *Repository) FindAll(filters FilterParams) ([]Product, int, error) {
 	var entities []ProductEntity
 	var total int64
 
-	if err := r.db.Model(&ProductEntity{}).Count(&total).Error; err != nil {
+	query := r.db.Model(&ProductEntity{})
+
+	if filters.Category != "" {
+		query = query.Joins("JOIN categories ON categories.id = products.category_id").
+			Where("categories.code = ?", filters.Category)
+	}
+
+	if filters.PriceLessThan != "" {
+		query = query.Where("products.price < ?", filters.PriceLessThan)
+	}
+
+	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
-	if err := r.db.Preload("Category").Preload("Variants").
-		Offset(offset).
-		Limit(limit).
+	if err := query.Preload("Category").Preload("Variants").
+		Offset(filters.Offset).
+		Limit(filters.Limit).
 		Find(&entities).Error; err != nil {
 		return nil, 0, err
 	}
