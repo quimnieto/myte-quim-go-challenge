@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mytheresa/go-hiring-challenge/app/api"
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 	"github.com/stretchr/testify/assert"
 )
@@ -99,7 +100,7 @@ func TestHandlePost(t *testing.T) {
 			name: "returns 409 for duplicate code",
 			body: `{"code":"DUP","name":"Duplicate"}`,
 			mockRepo: func(ctx context.Context, category *models.Category) error {
-				return ErrDuplicateCode
+				return api.ErrDuplicateCode
 			},
 			expectedStatus: http.StatusConflict,
 		},

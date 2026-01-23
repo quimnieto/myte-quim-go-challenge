@@ -2,9 +2,9 @@ package category
 
 import (
 	"encoding/json"
-	"errors"
-	"log"
 	"net/http"
+
+	"github.com/mytheresa/go-hiring-challenge/app/api"
 )
 
 type Handler struct {
@@ -18,49 +18,31 @@ func NewHandler(s *Service) *Handler {
 }
 
 func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	res, err := h.s.GetAll(r.Context())
 	if err != nil {
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		api.HandleError(w, err)
 		return
 	}
 
-	if err := json.NewEncoder(w).Encode(res); err != nil {
-		log.Printf("error encoding response: %v", err)
-		return
-	}
+	api.OKResponse(w, res)
 }
 
 func (h *Handler) HandlePost(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	var request CreateCategoryRequest
-	err := json.NewDecoder(r.Body).Decode(&request)
-	if err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		api.ErrorResponse(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
 	if err := request.Validate(); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		api.ErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	err = h.s.Save(r.Context(), request)
-	if err != nil {
-		var validationErr *ValidationError
-		if errors.As(err, &validationErr) {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		if errors.Is(err, ErrDuplicateCode) {
-			http.Error(w, err.Error(), http.StatusConflict)
-			return
-		}
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+	if err := h.s.Save(r.Context(), request); err != nil {
+		api.HandleError(w, err)
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
+	api.CreatedResponse(w)
 }
