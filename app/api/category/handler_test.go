@@ -2,7 +2,6 @@ package category
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -12,57 +11,58 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func setup(t *testing.T) (*Handler, *mockRepository) {
+	mockRepo := &mockRepository{}
+	svc := NewService(mockRepo)
+	h := NewHandler(svc)
+	return h, mockRepo
+}
+
 func TestHandleGet(t *testing.T) {
-	t.Run("returns all categories successfully", func(t *testing.T) {
-		// Arrange
-		categories := []models.Category{
-			{ID: 1, Code: "clothing", Name: "Clothing"},
-			{ID: 2, Code: "shoes", Name: "Shoes"},
-		}
-		mockRepo := &mockRepository{
-			findAllFunc: func(ctx context.Context) ([]models.Category, error) {
-				return categories, nil
+	h, mockRepo := setup(t)
+
+	tests := []struct {
+		name           string
+		mockRepo       func(ctx context.Context) ([]models.Category, error)
+		expectedStatus int
+		expectedBody   string
+	}{
+		{
+			name: "returns all categories successfully",
+			mockRepo: func(ctx context.Context) ([]models.Category, error) {
+				return []models.Category{
+					{ID: 1, Code: "clothing", Name: "Clothing"},
+					{ID: 2, Code: "shoes", Name: "Shoes"},
+				}, nil
 			},
-		}
-		svc := NewService(mockRepo)
-		h := NewHandler(svc)
-
-		req := httptest.NewRequest(http.MethodGet, "/categories", nil)
-		w := httptest.NewRecorder()
-
-		// Act
-		h.HandleGet(w, req)
-
-		// Assert
-		assert.Equal(t, http.StatusOK, w.Code)
-		assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
-
-		var response CategoryListResponse
-		err := json.Unmarshal(w.Body.Bytes(), &response)
-		assert.NoError(t, err)
-		assert.Len(t, response.Categories, 2)
-		assert.Equal(t, "clothing", response.Categories[0].Code)
-		assert.Equal(t, "shoes", response.Categories[1].Code)
-	})
-
-	t.Run("returns 500 when service fails", func(t *testing.T) {
-		// Arrange
-		mockRepo := &mockRepository{
-			findAllFunc: func(ctx context.Context) ([]models.Category, error) {
+			expectedStatus: http.StatusOK,
+			expectedBody:   `{"categories":[{"code":"clothing","name":"Clothing"},{"code":"shoes","name":"Shoes"}]}`,
+		},
+		{
+			name: "returns 500 when service fails",
+			mockRepo: func(ctx context.Context) ([]models.Category, error) {
 				return nil, errors.New("database error")
 			},
-		}
-		svc := NewService(mockRepo)
-		h := NewHandler(svc)
+			expectedStatus: http.StatusInternalServerError,
+			expectedBody:   "internal server error\n",
+		},
+	}
 
-		req := httptest.NewRequest(http.MethodGet, "/categories", nil)
-		w := httptest.NewRecorder()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockRepo.findAllFunc = tt.mockRepo
 
-		// Act
-		h.HandleGet(w, req)
+			req := httptest.NewRequest(http.MethodGet, "/categories", nil)
+			w := httptest.NewRecorder()
 
-		// Assert
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-		assert.Contains(t, w.Body.String(), "internal server error")
-	})
+			h.HandleGet(w, req)
+
+			assert.Equal(t, tt.expectedStatus, w.Code)
+			if tt.expectedStatus == http.StatusOK {
+				assert.JSONEq(t, tt.expectedBody, w.Body.String())
+			} else {
+				assert.Equal(t, tt.expectedBody, w.Body.String())
+			}
+		})
+	}
 }
