@@ -82,15 +82,18 @@ func (s *Service) GetByCode(ctx context.Context, code string) (*ProductDetailRes
 		return nil, err
 	}
 
-	// Apply price inheritance
-	for i := range product.Variants {
-		if product.Variants[i].Price.IsZero() {
-			product.Variants[i].Price = product.Price
-		}
-	}
+	s.applyPriceInheritance(product)
 
 	response := s.toDetailResponse(*product)
 	return &response, nil
+}
+
+func (s *Service) applyPriceInheritance(p *models.Product) {
+	for i := range p.Variants {
+		if p.Variants[i].Price.IsZero() {
+			p.Variants[i].Price = p.Price
+		}
+	}
 }
 
 func (s *Service) toResponse(products []models.Product) []ProductResponse {
