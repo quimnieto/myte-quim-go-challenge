@@ -121,6 +121,80 @@ func TestServiceGetByCode(t *testing.T) {
 	}
 }
 
+func TestServiceSave(t *testing.T) {
+	service, mockRepo, _ := setupService(t)
+
+	tests := []struct {
+		name        string
+		request     CreateCategoryRequest
+		mockRepo    func(ctx context.Context, category *models.Category) error
+		expectedErr error
+	}{
+		{
+			name: "saves category successfully",
+			request: CreateCategoryRequest{
+				Code: "NEWCODE",
+				Name: "New Category",
+			},
+			mockRepo: func(ctx context.Context, category *models.Category) error {
+				assert.Equal(t, "NEWCODE", category.Code)
+				assert.Equal(t, "New Category", category.Name)
+				return nil
+			},
+			expectedErr: nil,
+		},
+		{
+			name: "returns validation error for empty name",
+			request: CreateCategoryRequest{
+				Code: "NEWCODE",
+				Name: "",
+			},
+			expectedErr: &ValidationError{},
+		},
+		{
+			name: "returns duplicate code error",
+			request: CreateCategoryRequest{
+				Code: "DUP",
+				Name: "Duplicate",
+			},
+			mockRepo: func(ctx context.Context, category *models.Category) error {
+				return ErrDuplicateCode
+			},
+			expectedErr: ErrDuplicateCode,
+		},
+		{
+			name: "returns repository error",
+			request: CreateCategoryRequest{
+				Code: "ERR",
+				Name: "Error",
+			},
+			mockRepo: func(ctx context.Context, category *models.Category) error {
+				return errors.New("db error")
+			},
+			expectedErr: errors.New("db error"),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockRepo.createFunc = tt.mockRepo
+
+			err := service.Save(context.TODO(), tt.request)
+
+			if tt.expectedErr != nil {
+				assert.Error(t, err)
+				if _, ok := tt.expectedErr.(*ValidationError); ok {
+					assert.IsType(t, &ValidationError{}, err)
+				} else {
+					assert.Equal(t, tt.expectedErr.Error(), err.Error())
+				}
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
 func TestCategoryCaching_Unified(t *testing.T) {
 	service, mockRepo, mockCache := setupService(t)
 	ctx := context.TODO()

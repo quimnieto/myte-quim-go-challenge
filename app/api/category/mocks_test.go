@@ -10,6 +10,7 @@ type mockRepository struct {
 	findFunc       func(ctx context.Context, id uint) (*models.Category, error)
 	findByCodeFunc func(ctx context.Context, code string) (*models.Category, error)
 	findAllFunc    func(ctx context.Context) ([]models.Category, error)
+	createFunc     func(ctx context.Context, category *models.Category) error
 }
 
 func (m *mockRepository) Find(ctx context.Context, id uint) (*models.Category, error) {
@@ -31,6 +32,13 @@ func (m *mockRepository) FindAll(ctx context.Context) ([]models.Category, error)
 		return m.findAllFunc(ctx)
 	}
 	return nil, nil
+}
+
+func (m *mockRepository) Create(ctx context.Context, category *models.Category) error {
+	if m.createFunc != nil {
+		return m.createFunc(ctx, category)
+	}
+	return nil
 }
 
 type mockCache struct {
