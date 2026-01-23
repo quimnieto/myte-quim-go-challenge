@@ -1,30 +1,36 @@
 package catalog
 
 import (
+	"context"
 	"errors"
 
 	"gorm.io/gorm"
 )
 
-type Repository struct {
+type Repository interface {
+	FindAll(ctx context.Context, filters FilterParams) ([]Product, int, error)
+	FindByCode(ctx context.Context, code string) (*Product, error)
+}
+
+type baseRepository struct {
 	db *gorm.DB
 }
 
-func NewRepository(db *gorm.DB) *Repository {
+func NewRepository(db *gorm.DB) Repository {
 	if db == nil {
 		panic("database connection cannot be nil")
 	}
-	return &Repository{
+	return &baseRepository{
 		db: db,
 	}
 }
 
 // FindAll Here we could use a criteria pattern to make the query more flexible
-func (r *Repository) FindAll(filters FilterParams) ([]Product, int, error) {
+func (r *baseRepository) FindAll(ctx context.Context, filters FilterParams) ([]Product, int, error) {
 	var entities []ProductEntity
 	var total int64
 
-	query := r.db.Model(&ProductEntity{})
+	query := r.db.WithContext(ctx).Model(&ProductEntity{})
 
 	if filters.CategoryID != 0 {
 		query = query.Where("products.category_id = ?", filters.CategoryID)
@@ -53,10 +59,10 @@ func (r *Repository) FindAll(filters FilterParams) ([]Product, int, error) {
 	return products, int(total), nil
 }
 
-func (r *Repository) FindByCode(code string) (*Product, error) {
+func (r *baseRepository) FindByCode(ctx context.Context, code string) (*Product, error) {
 	var entity ProductEntity
 
-	if err := r.db.Preload("Variants").
+	if err := r.db.WithContext(ctx).Preload("Variants").
 		Where("code = ?", code).
 		First(&entity).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

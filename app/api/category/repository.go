@@ -1,28 +1,34 @@
 package category
 
 import (
+	"context"
 	"errors"
 
 	"gorm.io/gorm"
 )
 
-type Repository struct {
+type Repository interface {
+	Find(ctx context.Context, id uint) (*Category, error)
+	FindByCode(ctx context.Context, code string) (*Category, error)
+}
+
+type baseRepository struct {
 	db *gorm.DB
 }
 
-func NewRepository(db *gorm.DB) *Repository {
+func NewRepository(db *gorm.DB) Repository {
 	if db == nil {
 		panic("database connection cannot be nil")
 	}
-	return &Repository{
+	return &baseRepository{
 		db: db,
 	}
 }
 
-func (r *Repository) Find(id uint) (*Category, error) {
+func (r *baseRepository) Find(ctx context.Context, id uint) (*Category, error) {
 	var entity CategoryEntity
 
-	if err := r.db.Where("id = ?", id).First(&entity).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&entity).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
@@ -33,10 +39,10 @@ func (r *Repository) Find(id uint) (*Category, error) {
 	return &category, nil
 }
 
-func (r *Repository) FindByCode(code string) (*Category, error) {
+func (r *baseRepository) FindByCode(ctx context.Context, code string) (*Category, error) {
 	var entity CategoryEntity
 
-	if err := r.db.Where("code = ?", code).First(&entity).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("code = ?", code).First(&entity).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}

@@ -1,32 +1,31 @@
 package catalog
 
-import "github.com/mytheresa/go-hiring-challenge/app/api/category"
+import (
+	"context"
 
-type repository interface {
-	FindAll(filters FilterParams) ([]Product, int, error)
-	FindByCode(code string) (*Product, error)
-}
+	"github.com/mytheresa/go-hiring-challenge/app/api/category"
+)
 
 type categoryService interface {
-	Get(id uint) (*category.Category, error)
-	GetByCode(code string) (*category.Category, error)
+	Get(ctx context.Context, id uint) (*category.Category, error)
+	GetByCode(ctx context.Context, code string) (*category.Category, error)
 }
 
 type Service struct {
-	repository      repository
-	categoryService categoryService
+	r  Repository
+	cs categoryService
 }
 
-func NewService(r repository, cs categoryService) *Service {
+func NewService(r Repository, cs categoryService) *Service {
 	return &Service{
-		repository:      r,
-		categoryService: cs,
+		r:  r,
+		cs: cs,
 	}
 }
 
-func (s *Service) GetAll(filters FilterParams) ([]Product, int, error) {
+func (s *Service) GetAll(ctx context.Context, filters FilterParams) ([]Product, int, error) {
 	if filters.Category != "" {
-		cat, err := s.categoryService.GetByCode(filters.Category)
+		cat, err := s.cs.GetByCode(ctx, filters.Category)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -36,13 +35,13 @@ func (s *Service) GetAll(filters FilterParams) ([]Product, int, error) {
 		filters.CategoryID = cat.ID
 	}
 
-	products, total, err := s.repository.FindAll(filters)
+	products, total, err := s.r.FindAll(ctx, filters)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	for i := range products {
-		cat, err := s.categoryService.Get(products[i].CategoryID)
+		cat, err := s.cs.Get(ctx, products[i].CategoryID)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -52,13 +51,13 @@ func (s *Service) GetAll(filters FilterParams) ([]Product, int, error) {
 	return products, total, nil
 }
 
-func (s *Service) GetByCode(code string) (*Product, error) {
-	product, err := s.repository.FindByCode(code)
+func (s *Service) GetByCode(ctx context.Context, code string) (*Product, error) {
+	product, err := s.r.FindByCode(ctx, code)
 	if err != nil || product == nil {
 		return product, err
 	}
 
-	cat, err := s.categoryService.Get(product.CategoryID)
+	cat, err := s.cs.Get(ctx, product.CategoryID)
 	if err != nil {
 		return nil, err
 	}

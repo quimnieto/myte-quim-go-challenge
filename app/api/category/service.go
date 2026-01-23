@@ -1,55 +1,31 @@
 package category
 
-type repository interface {
-	Find(id uint) (*Category, error)
-	FindByCode(code string) (*Category, error)
-}
-
-type cache interface {
-	Get(id uint) (*Category, error)
-	GetByCode(code string) (*Category, error)
-	Set(cat Category) error
-	SetByCode(code string, cat Category) error
-}
+import "context"
 
 type Service struct {
-	repository repository
-	cache      cache
+	repository Repository
 }
 
-func NewService(r repository, c cache) *Service {
+func NewService(r Repository) *Service {
 	return &Service{
 		repository: r,
-		cache:      c,
 	}
 }
 
-func (s *Service) Get(id uint) (*Category, error) {
-	if cat, err := s.cache.Get(id); err == nil && cat != nil {
-		return cat, nil
-	}
-
-	cat, err := s.repository.Find(id)
+func (s *Service) Get(ctx context.Context, id uint) (*Category, error) {
+	cat, err := s.repository.Find(ctx, id)
 	if err != nil || cat == nil {
 		return cat, err
 	}
-
-	_ = s.cache.Set(*cat)
 
 	return cat, nil
 }
 
-func (s *Service) GetByCode(code string) (*Category, error) {
-	if cat, err := s.cache.GetByCode(code); err == nil && cat != nil {
-		return cat, nil
-	}
-
-	cat, err := s.repository.FindByCode(code)
+func (s *Service) GetByCode(ctx context.Context, code string) (*Category, error) {
+	cat, err := s.repository.FindByCode(ctx, code)
 	if err != nil || cat == nil {
 		return cat, err
 	}
-
-	_ = s.cache.SetByCode(code, *cat)
 
 	return cat, nil
 }

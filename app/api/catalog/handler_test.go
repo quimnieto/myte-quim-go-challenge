@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -10,26 +11,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 )
-
-// mockService implements the service interface for testing
-type mockService struct {
-	getByCodeFunc func(code string) (*Product, error)
-	getAllFunc    func(filters FilterParams) ([]Product, int, error)
-}
-
-func (m *mockService) GetByCode(code string) (*Product, error) {
-	if m.getByCodeFunc != nil {
-		return m.getByCodeFunc(code)
-	}
-	return nil, nil
-}
-
-func (m *mockService) GetAll(filters FilterParams) ([]Product, int, error) {
-	if m.getAllFunc != nil {
-		return m.getAllFunc(filters)
-	}
-	return nil, 0, nil
-}
 
 func TestHandleGetByCode(t *testing.T) {
 	t.Run("returns product details with variants", func(t *testing.T) {
@@ -61,14 +42,19 @@ func TestHandleGetByCode(t *testing.T) {
 			},
 		}
 
-		mockSvc := &mockService{
-			getByCodeFunc: func(code string) (*Product, error) {
+		mockRepo := &mockRepository{
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				assert.Equal(t, "PROD001", code)
 				return expectedProduct, nil
 			},
 		}
-
-		handler := NewHandler(mockSvc)
+		mockCatSvc := &mockCategoryService{
+			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
+				return expectedProduct.Category, nil
+			},
+		}
+		svc := NewService(mockRepo, mockCatSvc)
+		handler := NewHandler(svc)
 
 		req := httptest.NewRequest(http.MethodGet, "/catalog/PROD001", nil)
 		req.SetPathValue("code", "PROD001")
@@ -106,13 +92,14 @@ func TestHandleGetByCode(t *testing.T) {
 
 	t.Run("returns 404 when product not found", func(t *testing.T) {
 		// Arrange
-		mockSvc := &mockService{
-			getByCodeFunc: func(code string) (*Product, error) {
+		mockRepo := &mockRepository{
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return nil, nil
 			},
 		}
-
-		handler := NewHandler(mockSvc)
+		mockCatSvc := &mockCategoryService{}
+		svc := NewService(mockRepo, mockCatSvc)
+		handler := NewHandler(svc)
 
 		req := httptest.NewRequest(http.MethodGet, "/catalog/NOTFOUND", nil)
 		req.SetPathValue("code", "NOTFOUND")
@@ -126,15 +113,16 @@ func TestHandleGetByCode(t *testing.T) {
 		assert.Contains(t, recorder.Body.String(), "product not found")
 	})
 
-	t.Run("returns 500 when service returns error", func(t *testing.T) {
+	t.Run("returns 500 when s returns error", func(t *testing.T) {
 		// Arrange
-		mockSvc := &mockService{
-			getByCodeFunc: func(code string) (*Product, error) {
+		mockRepo := &mockRepository{
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return nil, errors.New("database error")
 			},
 		}
-
-		handler := NewHandler(mockSvc)
+		mockCatSvc := &mockCategoryService{}
+		svc := NewService(mockRepo, mockCatSvc)
+		handler := NewHandler(svc)
 
 		req := httptest.NewRequest(http.MethodGet, "/catalog/PROD001", nil)
 		req.SetPathValue("code", "PROD001")
@@ -162,13 +150,18 @@ func TestHandleGetByCode(t *testing.T) {
 			Variants: []Variant{},
 		}
 
-		mockSvc := &mockService{
-			getByCodeFunc: func(code string) (*Product, error) {
+		mockRepo := &mockRepository{
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return expectedProduct, nil
 			},
 		}
-
-		handler := NewHandler(mockSvc)
+		mockCatSvc := &mockCategoryService{
+			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
+				return expectedProduct.Category, nil
+			},
+		}
+		svc := NewService(mockRepo, mockCatSvc)
+		handler := NewHandler(svc)
 
 		req := httptest.NewRequest(http.MethodGet, "/catalog/PROD002", nil)
 		req.SetPathValue("code", "PROD002")

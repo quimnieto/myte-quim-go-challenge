@@ -35,18 +35,13 @@ type ProductDetailResponse struct {
 	Variants []VariantResponse `json:"variants"`
 }
 
-type service interface {
-	GetAll(filters FilterParams) ([]Product, int, error)
-	GetByCode(code string) (*Product, error)
-}
-
 type Handler struct {
-	service service
+	s *Service
 }
 
-func NewHandler(s service) *Handler {
+func NewHandler(s *Service) *Handler {
 	return &Handler{
-		service: s,
+		s: s,
 	}
 }
 
@@ -65,7 +60,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		PriceLessThan: r.URL.Query().Get("price_less_than"),
 	}
 
-	products, total, err := h.service.GetAll(filters)
+	products, total, err := h.s.GetAll(r.Context(), filters)
 	if err != nil {
 		log.Printf("error fetching products: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -112,7 +107,7 @@ func (h *Handler) HandleGetByCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	product, err := h.service.GetByCode(code)
+	product, err := h.s.GetByCode(r.Context(), code)
 	if err != nil {
 		log.Printf("error fetching product: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)

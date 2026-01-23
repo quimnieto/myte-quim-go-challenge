@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -9,46 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// mockRepository implements the repository interface for testing
-type mockRepository struct {
-	findByCodeFunc func(code string) (*Product, error)
-	findAllFunc    func(filters FilterParams) ([]Product, int, error)
-}
-
-func (m *mockRepository) FindByCode(code string) (*Product, error) {
-	if m.findByCodeFunc != nil {
-		return m.findByCodeFunc(code)
-	}
-	return nil, nil
-}
-
-func (m *mockRepository) FindAll(filters FilterParams) ([]Product, int, error) {
-	if m.findAllFunc != nil {
-		return m.findAllFunc(filters)
-	}
-	return nil, 0, nil
-}
-
-// mockCategoryService implements the categoryService interface for testing
-type mockCategoryService struct {
-	getFunc       func(id uint) (*category.Category, error)
-	getByCodeFunc func(code string) (*category.Category, error)
-}
-
-func (m *mockCategoryService) Get(id uint) (*category.Category, error) {
-	if m.getFunc != nil {
-		return m.getFunc(id)
-	}
-	return nil, nil
-}
-
-func (m *mockCategoryService) GetByCode(code string) (*category.Category, error) {
-	if m.getByCodeFunc != nil {
-		return m.getByCodeFunc(code)
-	}
-	return nil, nil
-}
-
 func TestServiceFindByCode(t *testing.T) {
 	t.Run("returns product with variants with specific prices unchanged", func(t *testing.T) {
 		// Arrange
@@ -56,7 +17,7 @@ func TestServiceFindByCode(t *testing.T) {
 		variantPrice := decimal.NewFromFloat(80.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return &Product{
 					ID:         1,
 					Code:       "PROD001",
@@ -76,7 +37,7 @@ func TestServiceFindByCode(t *testing.T) {
 		}
 
 		mockCatService := &mockCategoryService{
-			getFunc: func(id uint) (*category.Category, error) {
+			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
 				return &category.Category{
 					ID:   1,
 					Code: "test",
@@ -88,7 +49,7 @@ func TestServiceFindByCode(t *testing.T) {
 		service := NewService(mockRepo, mockCatService)
 
 		// Act
-		result, err := service.GetByCode("PROD001")
+		result, err := service.GetByCode(context.TODO(), "PROD001")
 
 		// Assert
 		assert.NoError(t, err)
@@ -104,7 +65,7 @@ func TestServiceFindByCode(t *testing.T) {
 		productPrice := decimal.NewFromFloat(100.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return &Product{
 					ID:         1,
 					Code:       "PROD001",
@@ -124,7 +85,7 @@ func TestServiceFindByCode(t *testing.T) {
 		}
 
 		mockCatService := &mockCategoryService{
-			getFunc: func(id uint) (*category.Category, error) {
+			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
 				return &category.Category{
 					ID:   1,
 					Code: "test",
@@ -136,7 +97,7 @@ func TestServiceFindByCode(t *testing.T) {
 		service := NewService(mockRepo, mockCatService)
 
 		// Act
-		result, err := service.GetByCode("PROD001")
+		result, err := service.GetByCode(context.TODO(), "PROD001")
 
 		// Assert
 		assert.NoError(t, err)
@@ -152,7 +113,7 @@ func TestServiceFindByCode(t *testing.T) {
 		specificPrice := decimal.NewFromFloat(80.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return &Product{
 					ID:         1,
 					Code:       "PROD001",
@@ -186,7 +147,7 @@ func TestServiceFindByCode(t *testing.T) {
 		}
 
 		mockCatService := &mockCategoryService{
-			getFunc: func(id uint) (*category.Category, error) {
+			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
 				return &category.Category{
 					ID:   1,
 					Code: "test",
@@ -198,7 +159,7 @@ func TestServiceFindByCode(t *testing.T) {
 		service := NewService(mockRepo, mockCatService)
 
 		// Act
-		result, err := service.GetByCode("PROD001")
+		result, err := service.GetByCode(context.TODO(), "PROD001")
 
 		// Assert
 		assert.NoError(t, err)
@@ -214,7 +175,7 @@ func TestServiceFindByCode(t *testing.T) {
 	t.Run("returns nil when product not found", func(t *testing.T) {
 		// Arrange
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return nil, nil
 			},
 		}
@@ -224,19 +185,19 @@ func TestServiceFindByCode(t *testing.T) {
 		service := NewService(mockRepo, mockCatService)
 
 		// Act
-		result, err := service.GetByCode("NOTFOUND")
+		result, err := service.GetByCode(context.TODO(), "NOTFOUND")
 
 		// Assert
 		assert.NoError(t, err)
 		assert.Nil(t, result)
 	})
 
-	t.Run("returns error when repository fails", func(t *testing.T) {
+	t.Run("returns error when r fails", func(t *testing.T) {
 		// Arrange
 		expectedError := errors.New("database connection error")
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return nil, expectedError
 			},
 		}
@@ -246,7 +207,7 @@ func TestServiceFindByCode(t *testing.T) {
 		service := NewService(mockRepo, mockCatService)
 
 		// Act
-		result, err := service.GetByCode("PROD001")
+		result, err := service.GetByCode(context.TODO(), "PROD001")
 
 		// Assert
 		assert.Error(t, err)
@@ -259,7 +220,7 @@ func TestServiceFindByCode(t *testing.T) {
 		productPrice := decimal.NewFromFloat(100.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
 				return &Product{
 					ID:         1,
 					Code:       "PROD001",
@@ -271,7 +232,7 @@ func TestServiceFindByCode(t *testing.T) {
 		}
 
 		mockCatService := &mockCategoryService{
-			getFunc: func(id uint) (*category.Category, error) {
+			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
 				return &category.Category{
 					ID:   1,
 					Code: "test",
@@ -283,7 +244,7 @@ func TestServiceFindByCode(t *testing.T) {
 		service := NewService(mockRepo, mockCatService)
 
 		// Act
-		result, err := service.GetByCode("PROD001")
+		result, err := service.GetByCode(context.TODO(), "PROD001")
 
 		// Assert
 		assert.NoError(t, err)
