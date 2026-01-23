@@ -6,6 +6,8 @@ import (
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 )
 
+type Category = models.Category
+
 type Service struct {
 	repository Repository
 }

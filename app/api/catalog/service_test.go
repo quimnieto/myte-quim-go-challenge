@@ -55,7 +55,7 @@ func TestServiceFindByCode(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotNil(t, result)
 		assert.Equal(t, 1, len(result.Variants))
-		assert.Equal(t, variantPrice.String(), result.Variants[0].Price.String())
+		assert.Equal(t, variantPrice.String(), result.Variants[0].Price)
 		assert.NotNil(t, result.Category)
 		assert.Equal(t, "test", result.Category.Code)
 	})
@@ -104,7 +104,7 @@ func TestServiceFindByCode(t *testing.T) {
 		assert.NotNil(t, result)
 		assert.Equal(t, 1, len(result.Variants))
 		// Variant should inherit product price
-		assert.Equal(t, productPrice.String(), result.Variants[0].Price.String())
+		assert.Equal(t, productPrice.String(), result.Variants[0].Price)
 	})
 
 	t.Run("applies price inheritance to multiple variants with mixed prices", func(t *testing.T) {
@@ -166,10 +166,10 @@ func TestServiceFindByCode(t *testing.T) {
 		assert.NotNil(t, result)
 		assert.Equal(t, 3, len(result.Variants))
 		// First variant keeps its specific price
-		assert.Equal(t, specificPrice.String(), result.Variants[0].Price.String())
+		assert.Equal(t, specificPrice.String(), result.Variants[0].Price)
 		// Second and third variants inherit product price
-		assert.Equal(t, productPrice.String(), result.Variants[1].Price.String())
-		assert.Equal(t, productPrice.String(), result.Variants[2].Price.String())
+		assert.Equal(t, productPrice.String(), result.Variants[1].Price)
+		assert.Equal(t, productPrice.String(), result.Variants[2].Price)
 	})
 
 	t.Run("returns nil when product not found", func(t *testing.T) {
