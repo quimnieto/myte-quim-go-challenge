@@ -2,6 +2,11 @@ package models
 
 import "errors"
 
+var (
+	ErrNameRequired = errors.New("category name is required")
+	ErrCodeRequired = errors.New("category code is required")
+)
+
 type Category struct {
 	ID   uint   `gorm:"primaryKey"`
 	Code string `gorm:"uniqueIndex;not null"`
@@ -22,10 +27,10 @@ func NewCategory(code, name string) (*Category, error) {
 func isComplete(code, name string) error {
 	var errs []error
 	if name == "" {
-		errs = append(errs, errors.New("category name is required"))
+		errs = append(errs, ErrNameRequired)
 	}
 	if code == "" {
-		errs = append(errs, errors.New("category code is required"))
+		errs = append(errs, ErrCodeRequired)
 	}
 	return errors.Join(errs...)
 }

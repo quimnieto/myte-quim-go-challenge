@@ -66,8 +66,10 @@ func (r *baseRepository) FindAll(ctx context.Context) ([]models.Category, error)
 
 func (r *baseRepository) Create(ctx context.Context, category *models.Category) error {
 	if err := r.db.WithContext(ctx).Create(category).Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return ErrDuplicateCode
+		}
 		return err
 	}
-
 	return nil
 }

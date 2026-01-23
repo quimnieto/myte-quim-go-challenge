@@ -81,7 +81,7 @@ func (s *Service) GetAll(ctx context.Context) (CategoryListResponse, error) {
 func (s *Service) Save(ctx context.Context, request CreateCategoryRequest) error {
 	category, err := models.NewCategory(request.Code, request.Name)
 	if err != nil {
-		return err
+		return NewValidationError(err)
 	}
 
 	err = s.repository.Create(ctx, category)
