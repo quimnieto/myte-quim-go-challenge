@@ -37,15 +37,17 @@ func main() {
 	// Initialize handlers
 	catRepo := category.NewRepository(db)
 	catService := category.NewService(catRepo)
+	categoryHandler := category.NewHandler(catService)
 
 	prodRepo := catalog.NewRepository(db)
 	prodService := catalog.NewService(prodRepo, catService)
-	cat := catalog.NewHandler(prodService)
+	catalogHandler := catalog.NewHandler(prodService)
 
 	// Set up routing
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /catalog", cat.HandleGet)
-	mux.HandleFunc("GET /catalog/{code}", cat.HandleGetByCode)
+	mux.HandleFunc("GET /catalog", catalogHandler.HandleGet)
+	mux.HandleFunc("GET /catalog/{code}", catalogHandler.HandleGetByCode)
+	mux.HandleFunc("GET /categories", categoryHandler.HandleGet)
 
 	// Set up the HTTP server
 	srv := &http.Server{
