@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+
+	"github.com/mytheresa/go-hiring-challenge/app/models"
 )
 
 type Response struct {
@@ -78,7 +80,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) toResponse(products []Product) []ProductResponse {
+func (h *Handler) toResponse(products []models.Product) []ProductResponse {
 	result := make([]ProductResponse, len(products))
 	for i, p := range products {
 		var category *CategoryResponse
@@ -127,7 +129,7 @@ func (h *Handler) HandleGetByCode(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) toDetailResponse(p Product) ProductDetailResponse {
+func (h *Handler) toDetailResponse(p models.Product) ProductDetailResponse {
 	var category *CategoryResponse
 	if p.Category != nil {
 		category = &CategoryResponse{

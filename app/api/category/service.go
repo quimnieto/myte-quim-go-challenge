@@ -1,6 +1,10 @@
 package category
 
-import "context"
+import (
+	"context"
+
+	"github.com/mytheresa/go-hiring-challenge/app/models"
+)
 
 type Service struct {
 	repository Repository
@@ -12,7 +16,7 @@ func NewService(r Repository) *Service {
 	}
 }
 
-func (s *Service) Get(ctx context.Context, id uint) (*Category, error) {
+func (s *Service) Get(ctx context.Context, id uint) (*models.Category, error) {
 	cat, err := s.repository.Find(ctx, id)
 	if err != nil || cat == nil {
 		return cat, err
@@ -21,7 +25,7 @@ func (s *Service) Get(ctx context.Context, id uint) (*Category, error) {
 	return cat, nil
 }
 
-func (s *Service) GetByCode(ctx context.Context, code string) (*Category, error) {
+func (s *Service) GetByCode(ctx context.Context, code string) (*models.Category, error) {
 	cat, err := s.repository.FindByCode(ctx, code)
 	if err != nil || cat == nil {
 		return cat, err
