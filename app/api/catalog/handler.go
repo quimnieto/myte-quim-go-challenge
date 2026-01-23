@@ -1,9 +1,10 @@
 package catalog
 
 import (
-	"encoding/json"
 	"log"
 	"net/http"
+
+	"github.com/mytheresa/go-hiring-challenge/app/api"
 )
 
 type Handler struct {
@@ -17,8 +18,6 @@ func NewHandler(s *Service) *Handler {
 }
 
 func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	pagination := ParsePaginationParams(
 		r.URL.Query().Get("offset"),
 		r.URL.Query().Get("limit"),
@@ -34,39 +33,31 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	res, err := h.s.GetAll(r.Context(), filters)
 	if err != nil {
 		log.Printf("error fetching products: %v", err)
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		api.ErrorResponse(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 
-	if err := json.NewEncoder(w).Encode(res); err != nil {
-		log.Printf("error encoding res: %v", err)
-		return
-	}
+	api.OKResponse(w, res)
 }
 
 func (h *Handler) HandleGetByCode(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	code := r.PathValue("code")
 	if code == "" {
-		http.Error(w, "product code is required", http.StatusBadRequest)
+		api.ErrorResponse(w, http.StatusBadRequest, "product code is required")
 		return
 	}
 
 	res, err := h.s.GetByCode(r.Context(), code)
 	if err != nil {
 		log.Printf("error fetching product: %v", err)
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		api.ErrorResponse(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 
 	if res == nil {
-		http.Error(w, "product not found", http.StatusNotFound)
+		api.ErrorResponse(w, http.StatusNotFound, "product not found")
 		return
 	}
 
-	if err := json.NewEncoder(w).Encode(res); err != nil {
-		log.Printf("error encoding res: %v", err)
-		return
-	}
+	api.OKResponse(w, res)
 }
