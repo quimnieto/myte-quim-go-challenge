@@ -35,21 +35,19 @@ func (s *Service) Get(ctx context.Context, id uint) (*models.Category, error) {
 		return c, err
 	}
 
-	if s.cache != nil {
-		_ = s.cache.Set(ctx, key, c)
-	}
+	s.cacheOne(ctx, c)
 
 	return c, nil
 }
 
 func (s *Service) GetByCode(ctx context.Context, code string) (*models.Category, error) {
 	key := fmt.Sprintf("category:code:%s", code)
-	var id uint
+	var cat models.Category
 
 	if s.cache != nil {
-		found, err := s.cache.Get(ctx, key, &id)
+		found, err := s.cache.Get(ctx, key, &cat)
 		if err == nil && found {
-			return s.Get(ctx, id)
+			return &cat, nil
 		}
 	}
 
@@ -58,12 +56,17 @@ func (s *Service) GetByCode(ctx context.Context, code string) (*models.Category,
 		return c, err
 	}
 
-	if s.cache != nil {
-		_ = s.cache.Set(ctx, key, c.ID)
-		_ = s.cache.Set(ctx, fmt.Sprintf("category:id:%d", c.ID), c)
-	}
+	s.cacheOne(ctx, c)
 
 	return c, nil
+}
+
+func (s *Service) cacheOne(ctx context.Context, c *models.Category) {
+	if s.cache == nil || c == nil {
+		return
+	}
+	_ = s.cache.Set(ctx, fmt.Sprintf("category:id:%d", c.ID), c)
+	_ = s.cache.Set(ctx, fmt.Sprintf("category:code:%s", c.Code), c)
 }
 
 func (s *Service) GetAll(ctx context.Context) (CategoryListResponse, error) {

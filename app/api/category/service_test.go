@@ -121,22 +121,16 @@ func TestServiceGetByCode(t *testing.T) {
 	}
 }
 
-func TestCategoryCaching_Normalization(t *testing.T) {
+func TestCategoryCaching_Unified(t *testing.T) {
 	service, mockRepo, mockCache := setupService(t)
 	ctx := context.TODO()
 
-	t.Run("GetByCode reuses ID-based cache", func(t *testing.T) {
+	t.Run("GetByCode retrieves full object directly", func(t *testing.T) {
 		code := "shoes"
-		id := uint(42)
-		expectedCat := &models.Category{ID: id, Code: code, Name: "Shoes"}
+		expectedCat := &models.Category{ID: 42, Code: code, Name: "Shoes"}
 
 		mockCache.getFunc = func(ctx context.Context, key string, val interface{}) (bool, error) {
 			if key == "category:code:shoes" {
-				v := val.(*uint)
-				*v = id
-				return true, nil
-			}
-			if key == "category:id:42" {
 				v := val.(*models.Category)
 				*v = *expectedCat
 				return true, nil
@@ -151,5 +145,26 @@ func TestCategoryCaching_Normalization(t *testing.T) {
 		result, err := service.GetByCode(ctx, code)
 		assert.NoError(t, err)
 		assert.Equal(t, expectedCat.Name, result.Name)
+	})
+
+	t.Run("Setting one identifier caches both", func(t *testing.T) {
+		cat := &models.Category{ID: 10, Code: "c10", Name: "Cat 10"}
+		mockCache.getFunc = func(ctx context.Context, key string, val interface{}) (bool, error) {
+			return false, nil
+		}
+		mockRepo.findByCodeFunc = func(ctx context.Context, c string) (*models.Category, error) {
+			return cat, nil
+		}
+
+		setKeys := make(map[string]bool)
+		mockCache.setFunc = func(ctx context.Context, key string, val interface{}) error {
+			setKeys[key] = true
+			return nil
+		}
+
+		_, err := service.GetByCode(ctx, "c10")
+		assert.NoError(t, err)
+		assert.True(t, setKeys["category:id:10"])
+		assert.True(t, setKeys["category:code:c10"])
 	})
 }
