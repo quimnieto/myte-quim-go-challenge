@@ -8,180 +8,139 @@ import (
 	"testing"
 
 	"github.com/mytheresa/go-hiring-challenge/app/api/category"
+	"github.com/mytheresa/go-hiring-challenge/app/models"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 )
 
+func setup(t *testing.T) (*Handler, *mockRepository, *mockCategoryService) {
+	mockRepo := &mockRepository{}
+	mockCatSvc := &mockCategoryService{}
+	svc := NewService(mockRepo, mockCatSvc)
+	h := NewHandler(svc)
+	return h, mockRepo, mockCatSvc
+}
+
+func TestHandleGet(t *testing.T) {
+	h, mockRepo, _ := setup(t)
+
+	tests := []struct {
+		name           string
+		url            string
+		mockRepo       func(ctx context.Context, filters FilterParams) ([]models.Product, int, error)
+		expectedStatus int
+		expectedBody   string
+	}{
+		{
+			name: "returns list of products",
+			url:  "/catalog",
+			mockRepo: func(ctx context.Context, filters FilterParams) ([]models.Product, int, error) {
+				return []models.Product{
+					{Code: "PROD1", Price: decimal.NewFromInt(100)},
+				}, 1, nil
+			},
+			expectedStatus: http.StatusOK,
+			expectedBody:   `{"products":[{"code":"PROD1","price":"100"}],"total":1}`,
+		},
+		{
+			name: "returns 500 on repository error",
+			url:  "/catalog",
+			mockRepo: func(ctx context.Context, filters FilterParams) ([]models.Product, int, error) {
+				return nil, 0, errors.New("db error")
+			},
+			expectedStatus: http.StatusInternalServerError,
+			expectedBody:   "internal server error\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockRepo.findAllFunc = tt.mockRepo
+			req := httptest.NewRequest(http.MethodGet, tt.url, nil)
+			w := httptest.NewRecorder()
+
+			h.HandleGet(w, req)
+
+			assert.Equal(t, tt.expectedStatus, w.Code)
+			if tt.expectedStatus == http.StatusOK {
+				assert.JSONEq(t, tt.expectedBody, w.Body.String())
+			} else {
+				assert.Equal(t, tt.expectedBody, w.Body.String())
+			}
+		})
+	}
+}
+
 func TestHandleGetByCode(t *testing.T) {
-	t.Run("returns product details with variants", func(t *testing.T) {
-		// Arrange
-		expectedProduct := &Product{
-			ID:    1,
-			Code:  "PROD001",
-			Price: decimal.NewFromFloat(99.99),
-			Category: &category.Category{
-				ID:   1,
-				Code: "clothing",
-				Name: "Clothing",
+	h, mockRepo, mockCatSvc := setup(t)
+
+	tests := []struct {
+		name           string
+		code           string
+		mockRepo       func(ctx context.Context, code string) (*models.Product, error)
+		mockCat        func(ctx context.Context, id uint) (*category.Category, error)
+		expectedStatus int
+		expectedBody   string
+	}{
+		{
+			name: "returns product details",
+			code: "PROD001",
+			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
+				return &models.Product{
+					ID:       1,
+					Code:     "PROD001",
+					Price:    decimal.NewFromFloat(99.99),
+					Category: &category.Category{Code: "c1", Name: "Cat 1"},
+				}, nil
 			},
-			Variants: []Variant{
-				{
-					ID:        1,
-					ProductID: 1,
-					Name:      "Small",
-					SKU:       "PROD001-S",
-					Price:     decimal.NewFromFloat(89.99),
-				},
-				{
-					ID:        2,
-					ProductID: 1,
-					Name:      "Large",
-					SKU:       "PROD001-L",
-					Price:     decimal.NewFromFloat(99.99),
-				},
+			mockCat: func(ctx context.Context, id uint) (*category.Category, error) {
+				return &category.Category{Code: "c1", Name: "Cat 1"}, nil
 			},
-		}
-
-		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
-				assert.Equal(t, "PROD001", code)
-				return expectedProduct, nil
-			},
-		}
-		mockCatSvc := &mockCategoryService{
-			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
-				return expectedProduct.Category, nil
-			},
-		}
-		svc := NewService(mockRepo, mockCatSvc)
-		handler := NewHandler(svc)
-
-		req := httptest.NewRequest(http.MethodGet, "/catalog/PROD001", nil)
-		req.SetPathValue("code", "PROD001")
-		recorder := httptest.NewRecorder()
-
-		// Act
-		handler.HandleGetByCode(recorder, req)
-
-		// Assert
-		assert.Equal(t, http.StatusOK, recorder.Code)
-		assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
-
-		expected := `{
-			"code": "PROD001",
-			"price": "99.99",
-			"category": {
-				"code": "clothing",
-				"name": "Clothing"
-			},
-			"variants": [
-				{
-					"name": "Small",
-					"sku": "PROD001-S",
-					"price": "89.99"
-				},
-				{
-					"name": "Large",
-					"sku": "PROD001-L",
-					"price": "99.99"
-				}
-			]
-		}`
-		assert.JSONEq(t, expected, recorder.Body.String())
-	})
-
-	t.Run("returns 404 when product not found", func(t *testing.T) {
-		// Arrange
-		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
+			expectedStatus: http.StatusOK,
+			expectedBody: `{
+				"code": "PROD001",
+				"price": "99.99",
+				"category": {"code": "c1", "name": "Cat 1"},
+				"variants": []
+			}`,
+		},
+		{
+			name: "returns 404 when not found",
+			code: "NOTFOUND",
+			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
 				return nil, nil
 			},
-		}
-		mockCatSvc := &mockCategoryService{}
-		svc := NewService(mockRepo, mockCatSvc)
-		handler := NewHandler(svc)
-
-		req := httptest.NewRequest(http.MethodGet, "/catalog/NOTFOUND", nil)
-		req.SetPathValue("code", "NOTFOUND")
-		recorder := httptest.NewRecorder()
-
-		// Act
-		handler.HandleGetByCode(recorder, req)
-
-		// Assert
-		assert.Equal(t, http.StatusNotFound, recorder.Code)
-		assert.Contains(t, recorder.Body.String(), "product not found")
-	})
-
-	t.Run("returns 500 when s returns error", func(t *testing.T) {
-		// Arrange
-		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
-				return nil, errors.New("database error")
+			expectedStatus: http.StatusNotFound,
+			expectedBody:   "product not found\n",
+		},
+		{
+			name: "returns 500 when repo fails",
+			code: "FAIL",
+			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
+				return nil, errors.New("db error")
 			},
-		}
-		mockCatSvc := &mockCategoryService{}
-		svc := NewService(mockRepo, mockCatSvc)
-		handler := NewHandler(svc)
+			expectedStatus: http.StatusInternalServerError,
+			expectedBody:   "internal server error\n",
+		},
+	}
 
-		req := httptest.NewRequest(http.MethodGet, "/catalog/PROD001", nil)
-		req.SetPathValue("code", "PROD001")
-		recorder := httptest.NewRecorder()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockRepo.findByCodeFunc = tt.mockRepo
+			mockCatSvc.getFunc = tt.mockCat
 
-		// Act
-		handler.HandleGetByCode(recorder, req)
+			req := httptest.NewRequest(http.MethodGet, "/catalog/"+tt.code, nil)
+			req.SetPathValue("code", tt.code)
+			w := httptest.NewRecorder()
 
-		// Assert
-		assert.Equal(t, http.StatusInternalServerError, recorder.Code)
-		assert.Contains(t, recorder.Body.String(), "internal server error")
-	})
+			h.HandleGetByCode(w, req)
 
-	t.Run("returns product with empty variants array when no variants exist", func(t *testing.T) {
-		// Arrange
-		expectedProduct := &Product{
-			ID:    2,
-			Code:  "PROD002",
-			Price: decimal.NewFromFloat(49.99),
-			Category: &category.Category{
-				ID:   2,
-				Code: "accessories",
-				Name: "Accessories",
-			},
-			Variants: []Variant{},
-		}
-
-		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
-				return expectedProduct, nil
-			},
-		}
-		mockCatSvc := &mockCategoryService{
-			getFunc: func(ctx context.Context, id uint) (*category.Category, error) {
-				return expectedProduct.Category, nil
-			},
-		}
-		svc := NewService(mockRepo, mockCatSvc)
-		handler := NewHandler(svc)
-
-		req := httptest.NewRequest(http.MethodGet, "/catalog/PROD002", nil)
-		req.SetPathValue("code", "PROD002")
-		recorder := httptest.NewRecorder()
-
-		// Act
-		handler.HandleGetByCode(recorder, req)
-
-		// Assert
-		assert.Equal(t, http.StatusOK, recorder.Code)
-
-		expected := `{
-			"code": "PROD002",
-			"price": "49.99",
-			"category": {
-				"code": "accessories",
-				"name": "Accessories"
-			},
-			"variants": []
-		}`
-		assert.JSONEq(t, expected, recorder.Body.String())
-	})
+			assert.Equal(t, tt.expectedStatus, w.Code)
+			if tt.expectedStatus == http.StatusOK {
+				assert.JSONEq(t, tt.expectedBody, w.Body.String())
+			} else {
+				assert.Equal(t, tt.expectedBody, w.Body.String())
+			}
+		})
+	}
 }

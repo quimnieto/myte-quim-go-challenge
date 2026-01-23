@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/mytheresa/go-hiring-challenge/app/api/category"
+	"github.com/mytheresa/go-hiring-challenge/app/models"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 )
@@ -17,13 +18,13 @@ func TestServiceFindByCode(t *testing.T) {
 		variantPrice := decimal.NewFromFloat(80.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
-				return &Product{
+			findByCodeFunc: func(ctx context.Context, code string) (*models.Product, error) {
+				return &models.Product{
 					ID:         1,
 					Code:       "PROD001",
 					Price:      productPrice,
 					CategoryID: 1,
-					Variants: []Variant{
+					Variants: []models.Variant{
 						{
 							ID:        1,
 							ProductID: 1,
@@ -65,13 +66,13 @@ func TestServiceFindByCode(t *testing.T) {
 		productPrice := decimal.NewFromFloat(100.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
-				return &Product{
+			findByCodeFunc: func(ctx context.Context, code string) (*models.Product, error) {
+				return &models.Product{
 					ID:         1,
 					Code:       "PROD001",
 					Price:      productPrice,
 					CategoryID: 1,
-					Variants: []Variant{
+					Variants: []models.Variant{
 						{
 							ID:        1,
 							ProductID: 1,
@@ -113,13 +114,13 @@ func TestServiceFindByCode(t *testing.T) {
 		specificPrice := decimal.NewFromFloat(80.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
-				return &Product{
+			findByCodeFunc: func(ctx context.Context, code string) (*models.Product, error) {
+				return &models.Product{
 					ID:         1,
 					Code:       "PROD001",
 					Price:      productPrice,
 					CategoryID: 1,
-					Variants: []Variant{
+					Variants: []models.Variant{
 						{
 							ID:        1,
 							ProductID: 1,
@@ -175,7 +176,7 @@ func TestServiceFindByCode(t *testing.T) {
 	t.Run("returns nil when product not found", func(t *testing.T) {
 		// Arrange
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*models.Product, error) {
 				return nil, nil
 			},
 		}
@@ -197,7 +198,7 @@ func TestServiceFindByCode(t *testing.T) {
 		expectedError := errors.New("database connection error")
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
+			findByCodeFunc: func(ctx context.Context, code string) (*models.Product, error) {
 				return nil, expectedError
 			},
 		}
@@ -220,13 +221,13 @@ func TestServiceFindByCode(t *testing.T) {
 		productPrice := decimal.NewFromFloat(100.00)
 
 		mockRepo := &mockRepository{
-			findByCodeFunc: func(ctx context.Context, code string) (*Product, error) {
-				return &Product{
+			findByCodeFunc: func(ctx context.Context, code string) (*models.Product, error) {
+				return &models.Product{
 					ID:         1,
 					Code:       "PROD001",
 					Price:      productPrice,
 					CategoryID: 1,
-					Variants:   []Variant{},
+					Variants:   []models.Variant{},
 				}, nil
 			},
 		}

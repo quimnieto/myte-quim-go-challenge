@@ -60,13 +60,20 @@ func (s *Service) prepareFilters(ctx context.Context, filters FilterParams) (Fil
 	return filters, true, nil
 }
 
+func (s *Service) enrichProduct(ctx context.Context, p *models.Product) error {
+	cat, err := s.cs.Get(ctx, p.CategoryID)
+	if err != nil {
+		return err
+	}
+	p.Category = cat
+	return nil
+}
+
 func (s *Service) enrichProducts(ctx context.Context, products []models.Product) error {
 	for i := range products {
-		cat, err := s.cs.Get(ctx, products[i].CategoryID)
-		if err != nil {
+		if err := s.enrichProduct(ctx, &products[i]); err != nil {
 			return err
 		}
-		products[i].Category = cat
 	}
 	return nil
 }
@@ -77,7 +84,7 @@ func (s *Service) GetByCode(ctx context.Context, code string) (*ProductDetailRes
 		return nil, err
 	}
 
-	if err := s.enrichProducts(ctx, []models.Product{*product}); err != nil {
+	if err := s.enrichProduct(ctx, product); err != nil {
 		return nil, err
 	}
 
