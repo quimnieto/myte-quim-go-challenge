@@ -22,11 +22,29 @@ type ProductResponse struct {
 	Category *CategoryResponse `json:"category,omitempty"`
 }
 
-type Handler struct {
-	service *Service
+type VariantResponse struct {
+	Name  string `json:"name"`
+	SKU   string `json:"sku"`
+	Price string `json:"price"`
 }
 
-func NewHandler(s *Service) *Handler {
+type ProductDetailResponse struct {
+	Code     string            `json:"code"`
+	Price    string            `json:"price"`
+	Category *CategoryResponse `json:"category,omitempty"`
+	Variants []VariantResponse `json:"variants"`
+}
+
+type service interface {
+	GetAll(filters FilterParams) ([]Product, int, error)
+	GetByCode(code string) (*Product, error)
+}
+
+type Handler struct {
+	service service
+}
+
+func NewHandler(s service) *Handler {
 	return &Handler{
 		service: s,
 	}
@@ -47,7 +65,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		PriceLessThan: r.URL.Query().Get("price_less_than"),
 	}
 
-	products, total, err := h.service.FindAll(filters)
+	products, total, err := h.service.GetAll(filters)
 	if err != nil {
 		log.Printf("error fetching products: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
@@ -83,4 +101,59 @@ func (h *Handler) toResponse(products []Product) []ProductResponse {
 		}
 	}
 	return result
+}
+
+func (h *Handler) HandleGetByCode(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	code := r.PathValue("code")
+	if code == "" {
+		http.Error(w, "product code is required", http.StatusBadRequest)
+		return
+	}
+
+	product, err := h.service.GetByCode(code)
+	if err != nil {
+		log.Printf("error fetching product: %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	if product == nil {
+		http.Error(w, "product not found", http.StatusNotFound)
+		return
+	}
+
+	response := h.toDetailResponse(*product)
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Printf("error encoding response: %v", err)
+		return
+	}
+}
+
+func (h *Handler) toDetailResponse(p Product) ProductDetailResponse {
+	var category *CategoryResponse
+	if p.Category != nil {
+		category = &CategoryResponse{
+			Code: p.Category.Code,
+			Name: p.Category.Name,
+		}
+	}
+
+	variants := make([]VariantResponse, len(p.Variants))
+	for i, v := range p.Variants {
+		variants[i] = VariantResponse{
+			Name:  v.Name,
+			SKU:   v.SKU,
+			Price: v.Price.String(),
+		}
+	}
+
+	return ProductDetailResponse{
+		Code:     p.Code,
+		Price:    p.Price.String(),
+		Category: category,
+		Variants: variants,
+	}
 }

@@ -11,7 +11,9 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/mytheresa/go-hiring-challenge/app/api/catalog"
+	"github.com/mytheresa/go-hiring-challenge/app/api/category"
 	"github.com/mytheresa/go-hiring-challenge/app/database"
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -33,14 +35,25 @@ func main() {
 	)
 	defer close()
 
+	// Initialize Redis client
+	rdb := redis.NewClient(&redis.Options{
+		Addr: os.Getenv("REDIS_ADDR"),
+	})
+	defer rdb.Close()
+
 	// Initialize handlers
+	catRepo := category.NewRepository(db)
+	catCache := category.NewRedisCache(rdb)
+	catService := category.NewService(catRepo, catCache)
+
 	prodRepo := catalog.NewRepository(db)
-	prodService := catalog.NewService(prodRepo)
+	prodService := catalog.NewService(prodRepo, catService)
 	cat := catalog.NewHandler(prodService)
 
 	// Set up routing
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /catalog", cat.HandleGet)
+	mux.HandleFunc("GET /catalog/{code}", cat.HandleGetByCode)
 
 	// Set up the HTTP server
 	srv := &http.Server{

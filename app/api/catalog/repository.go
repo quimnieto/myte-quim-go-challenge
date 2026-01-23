@@ -1,6 +1,8 @@
 package catalog
 
 import (
+	"errors"
+
 	"gorm.io/gorm"
 )
 
@@ -17,15 +19,15 @@ func NewRepository(db *gorm.DB) *Repository {
 	}
 }
 
+// FindAll Here we could use a criteria pattern to make the query more flexible
 func (r *Repository) FindAll(filters FilterParams) ([]Product, int, error) {
 	var entities []ProductEntity
 	var total int64
 
 	query := r.db.Model(&ProductEntity{})
 
-	if filters.Category != "" {
-		query = query.Joins("JOIN categories ON categories.id = products.category_id").
-			Where("categories.code = ?", filters.Category)
+	if filters.CategoryID != 0 {
+		query = query.Where("products.category_id = ?", filters.CategoryID)
 	}
 
 	if filters.PriceLessThan != "" {
@@ -36,7 +38,7 @@ func (r *Repository) FindAll(filters FilterParams) ([]Product, int, error) {
 		return nil, 0, err
 	}
 
-	if err := query.Preload("Category").Preload("Variants").
+	if err := query.Preload("Variants").
 		Offset(filters.Offset).
 		Limit(filters.Limit).
 		Find(&entities).Error; err != nil {
@@ -49,4 +51,20 @@ func (r *Repository) FindAll(filters FilterParams) ([]Product, int, error) {
 	}
 
 	return products, int(total), nil
+}
+
+func (r *Repository) FindByCode(code string) (*Product, error) {
+	var entity ProductEntity
+
+	if err := r.db.Preload("Variants").
+		Where("code = ?", code).
+		First(&entity).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	product := entity.ToDomain()
+	return &product, nil
 }
