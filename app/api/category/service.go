@@ -78,6 +78,19 @@ func (s *Service) GetAll(ctx context.Context) (CategoryListResponse, error) {
 	return s.toResponse(catList), nil
 }
 
+func (s *Service) Save(ctx context.Context, request CreateCategoryRequest) error {
+	category, err := models.NewCategory(request.Code, request.Name)
+	if err != nil {
+		return err
+	}
+
+	err = s.repository.Create(ctx, category)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (s *Service) toResponse(categories []models.Category) CategoryListResponse {
 	categoryResponses := make([]CategoryResponse, len(categories))
 	for i, c := range categories {

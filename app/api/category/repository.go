@@ -12,6 +12,7 @@ type Repository interface {
 	Find(ctx context.Context, id uint) (*models.Category, error)
 	FindByCode(ctx context.Context, code string) (*models.Category, error)
 	FindAll(ctx context.Context) ([]models.Category, error)
+	Create(ctx context.Context, category *models.Category) error
 }
 
 type baseRepository struct {
@@ -61,4 +62,12 @@ func (r *baseRepository) FindAll(ctx context.Context) ([]models.Category, error)
 	}
 
 	return categories, nil
+}
+
+func (r *baseRepository) Create(ctx context.Context, category *models.Category) error {
+	if err := r.db.WithContext(ctx).Create(category).Error; err != nil {
+		return err
+	}
+
+	return nil
 }

@@ -52,6 +52,7 @@ func main() {
 	mux.HandleFunc("GET /catalog", catalogHandler.HandleGet)
 	mux.HandleFunc("GET /catalog/{code}", catalogHandler.HandleGetByCode)
 	mux.HandleFunc("GET /categories", categoryHandler.HandleGet)
+	mux.HandleFunc("POST /categories", categoryHandler.HandlePost)
 
 	// Set up the HTTP server
 	srv := &http.Server{
