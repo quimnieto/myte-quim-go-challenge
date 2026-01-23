@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/mytheresa/go-hiring-challenge/app/api/category"
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -78,7 +77,7 @@ func TestHandleGetByCode(t *testing.T) {
 		name           string
 		code           string
 		mockRepo       func(ctx context.Context, code string) (*models.Product, error)
-		mockCat        func(ctx context.Context, id uint) (*category.Category, error)
+		mockCat        func(ctx context.Context, id uint) (*models.Category, error)
 		expectedStatus int
 		expectedBody   string
 	}{
@@ -90,11 +89,11 @@ func TestHandleGetByCode(t *testing.T) {
 					ID:       1,
 					Code:     "PROD001",
 					Price:    decimal.NewFromFloat(99.99),
-					Category: &category.Category{Code: "c1", Name: "Cat 1"},
+					Category: &models.Category{Code: "c1", Name: "Cat 1"},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*category.Category, error) {
-				return &category.Category{Code: "c1", Name: "Cat 1"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
+				return &models.Category{Code: "c1", Name: "Cat 1"}, nil
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: `{

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/joho/godotenv"
 	"github.com/mytheresa/go-hiring-challenge/app/api/catalog"
@@ -35,8 +36,11 @@ func main() {
 	defer close()
 
 	// Initialize handlers
+	redisAddr := os.Getenv("REDIS_ADDR")
+	catCache := category.NewRedisCache(redisAddr, 10*time.Minute)
+
 	catRepo := category.NewRepository(db)
-	catService := category.NewService(catRepo)
+	catService := category.NewService(catRepo, catCache)
 	categoryHandler := category.NewHandler(catService)
 
 	prodRepo := catalog.NewRepository(db)

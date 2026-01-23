@@ -32,3 +32,30 @@ func (m *mockRepository) FindAll(ctx context.Context) ([]models.Category, error)
 	}
 	return nil, nil
 }
+
+type mockCache struct {
+	getFunc    func(ctx context.Context, key string, val interface{}) (bool, error)
+	setFunc    func(ctx context.Context, key string, val interface{}) error
+	deleteFunc func(ctx context.Context, key string) error
+}
+
+func (m *mockCache) Get(ctx context.Context, key string, val interface{}) (bool, error) {
+	if m.getFunc != nil {
+		return m.getFunc(ctx, key, val)
+	}
+	return false, nil
+}
+
+func (m *mockCache) Set(ctx context.Context, key string, val interface{}) error {
+	if m.setFunc != nil {
+		return m.setFunc(ctx, key, val)
+	}
+	return nil
+}
+
+func (m *mockCache) Delete(ctx context.Context, key string) error {
+	if m.deleteFunc != nil {
+		return m.deleteFunc(ctx, key)
+	}
+	return nil
+}

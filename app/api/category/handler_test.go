@@ -13,7 +13,7 @@ import (
 
 func setup(t *testing.T) (*Handler, *mockRepository) {
 	mockRepo := &mockRepository{}
-	svc := NewService(mockRepo)
+	svc := NewService(mockRepo, nil)
 	h := NewHandler(svc)
 	return h, mockRepo
 }

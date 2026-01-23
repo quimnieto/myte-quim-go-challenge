@@ -9,14 +9,15 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func setupService(t *testing.T) (*Service, *mockRepository) {
+func setupService(t *testing.T) (*Service, *mockRepository, *mockCache) {
 	mockRepo := &mockRepository{}
-	service := NewService(mockRepo)
-	return service, mockRepo
+	mockCache := &mockCache{}
+	service := NewService(mockRepo, mockCache)
+	return service, mockRepo, mockCache
 }
 
 func TestServiceGetAll(t *testing.T) {
-	service, mockRepo := setupService(t)
+	service, mockRepo, _ := setupService(t)
 
 	tests := []struct {
 		name           string
@@ -68,7 +69,7 @@ func TestServiceGetAll(t *testing.T) {
 }
 
 func TestServiceGetByCode(t *testing.T) {
-	service, mockRepo := setupService(t)
+	service, mockRepo, _ := setupService(t)
 
 	tests := []struct {
 		name           string
