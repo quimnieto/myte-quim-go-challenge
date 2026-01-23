@@ -149,7 +149,7 @@ func TestServiceSave(t *testing.T) {
 				Code: "NEWCODE",
 				Name: "",
 			},
-			expectedErr: &ValidationError{},
+			expectedErr: models.ErrNameRequired,
 		},
 		{
 			name: "returns duplicate code error",
@@ -183,10 +183,10 @@ func TestServiceSave(t *testing.T) {
 
 			if tt.expectedErr != nil {
 				assert.Error(t, err)
-				if _, ok := tt.expectedErr.(*ValidationError); ok {
-					assert.IsType(t, &ValidationError{}, err)
-				} else {
+				if tt.name == "returns repository error" {
 					assert.Equal(t, tt.expectedErr.Error(), err.Error())
+				} else {
+					assert.ErrorIs(t, err, tt.expectedErr)
 				}
 			} else {
 				assert.NoError(t, err)

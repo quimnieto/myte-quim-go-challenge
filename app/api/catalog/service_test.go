@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/mytheresa/go-hiring-challenge/app/api/category"
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -28,7 +27,7 @@ func TestServiceFindByCode(t *testing.T) {
 		name           string
 		code           string
 		mockRepo       func(ctx context.Context, code string) (*models.Product, error)
-		mockCat        func(ctx context.Context, id uint) (*category.Category, error)
+		mockCat        func(ctx context.Context, id uint) (*models.Category, error)
 		expectedErr    error
 		expectedResult func(t *testing.T, result *ProductDetailResponse)
 	}{
@@ -46,8 +45,8 @@ func TestServiceFindByCode(t *testing.T) {
 					},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*category.Category, error) {
-				return &category.Category{ID: 1, Code: "test", Name: "Test"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
+				return &models.Category{ID: 1, Code: "test", Name: "Test"}, nil
 			},
 			expectedResult: func(t *testing.T, result *ProductDetailResponse) {
 				assert.Equal(t, 1, len(result.Variants))
@@ -70,8 +69,8 @@ func TestServiceFindByCode(t *testing.T) {
 					},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*category.Category, error) {
-				return &category.Category{ID: 1, Code: "test", Name: "Test"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
+				return &models.Category{ID: 1, Code: "test", Name: "Test"}, nil
 			},
 			expectedResult: func(t *testing.T, result *ProductDetailResponse) {
 				assert.Equal(t, 1, len(result.Variants))
@@ -111,8 +110,8 @@ func TestServiceFindByCode(t *testing.T) {
 					Variants:   []models.Variant{},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*category.Category, error) {
-				return &category.Category{ID: 1, Code: "test", Name: "Test"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
+				return &models.Category{ID: 1, Code: "test", Name: "Test"}, nil
 			},
 			expectedResult: func(t *testing.T, result *ProductDetailResponse) {
 				assert.Equal(t, 0, len(result.Variants))

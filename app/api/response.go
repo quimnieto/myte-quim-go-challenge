@@ -9,6 +9,10 @@ import (
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 )
 
+var (
+	ErrDuplicateCode = errors.New("category code already exists")
+)
+
 func OKResponse(w http.ResponseWriter, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)

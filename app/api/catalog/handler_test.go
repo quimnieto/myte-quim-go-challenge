@@ -48,7 +48,7 @@ func TestHandleGet(t *testing.T) {
 				return nil, 0, errors.New("db error")
 			},
 			expectedStatus: http.StatusInternalServerError,
-			expectedBody:   "internal server error\n",
+			expectedBody:   "{\"error\":\"internal server error\"}\n",
 		},
 	}
 
@@ -110,7 +110,7 @@ func TestHandleGetByCode(t *testing.T) {
 				return nil, nil
 			},
 			expectedStatus: http.StatusNotFound,
-			expectedBody:   "product not found\n",
+			expectedBody:   "{\"error\":\"product not found\"}\n",
 		},
 		{
 			name: "returns 500 when repo fails",
@@ -119,7 +119,7 @@ func TestHandleGetByCode(t *testing.T) {
 				return nil, errors.New("db error")
 			},
 			expectedStatus: http.StatusInternalServerError,
-			expectedBody:   "internal server error\n",
+			expectedBody:   "{\"error\":\"internal server error\"}\n",
 		},
 	}
 

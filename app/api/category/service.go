@@ -4,8 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/mytheresa/go-hiring-challenge/app/api"
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 )
+
+type Category = models.Category
+
+var ErrDuplicateCode = api.ErrDuplicateCode
 
 type Service struct {
 	repository Repository

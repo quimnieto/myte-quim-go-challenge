@@ -3,7 +3,6 @@ package catalog
 import (
 	"context"
 
-	"github.com/mytheresa/go-hiring-challenge/app/api/category"
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 )
 
@@ -29,18 +28,18 @@ func (m *mockRepository) FindAll(ctx context.Context, filters FilterParams) ([]m
 
 // mockCategoryService implements the categoryService interface for testing
 type mockCategoryService struct {
-	getFunc       func(ctx context.Context, id uint) (*category.Category, error)
-	getByCodeFunc func(ctx context.Context, code string) (*category.Category, error)
+	getFunc       func(ctx context.Context, id uint) (*models.Category, error)
+	getByCodeFunc func(ctx context.Context, code string) (*models.Category, error)
 }
 
-func (m *mockCategoryService) Get(ctx context.Context, id uint) (*category.Category, error) {
+func (m *mockCategoryService) Get(ctx context.Context, id uint) (*models.Category, error) {
 	if m.getFunc != nil {
 		return m.getFunc(ctx, id)
 	}
 	return nil, nil
 }
 
-func (m *mockCategoryService) GetByCode(ctx context.Context, code string) (*category.Category, error) {
+func (m *mockCategoryService) GetByCode(ctx context.Context, code string) (*models.Category, error) {
 	if m.getByCodeFunc != nil {
 		return m.getByCodeFunc(ctx, code)
 	}

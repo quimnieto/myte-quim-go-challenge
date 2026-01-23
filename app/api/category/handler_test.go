@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mytheresa/go-hiring-challenge/app/api"
 	"github.com/mytheresa/go-hiring-challenge/app/models"
 	"github.com/stretchr/testify/assert"
 )
@@ -47,7 +46,7 @@ func TestHandleGet(t *testing.T) {
 				return nil, errors.New("database error")
 			},
 			expectedStatus: http.StatusInternalServerError,
-			expectedBody:   "internal server error\n",
+			expectedBody:   "{\"error\":\"internal server error\"}\n",
 		},
 	}
 
@@ -100,7 +99,7 @@ func TestHandlePost(t *testing.T) {
 			name: "returns 409 for duplicate code",
 			body: `{"code":"DUP","name":"Duplicate"}`,
 			mockRepo: func(ctx context.Context, category *models.Category) error {
-				return api.ErrDuplicateCode
+				return errors.New("duplicate key value violates unique constraint \"categories_code_key\"\"")
 			},
 			expectedStatus: http.StatusConflict,
 		},
