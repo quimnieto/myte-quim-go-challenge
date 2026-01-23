@@ -44,12 +44,12 @@ func (s *Service) Get(ctx context.Context, id uint) (*models.Category, error) {
 
 func (s *Service) GetByCode(ctx context.Context, code string) (*models.Category, error) {
 	key := fmt.Sprintf("category:code:%s", code)
-	var cat models.Category
+	var id uint
 
 	if s.cache != nil {
-		found, err := s.cache.Get(ctx, key, &cat)
+		found, err := s.cache.Get(ctx, key, &id)
 		if err == nil && found {
-			return &cat, nil
+			return s.Get(ctx, id)
 		}
 	}
 
@@ -59,30 +59,17 @@ func (s *Service) GetByCode(ctx context.Context, code string) (*models.Category,
 	}
 
 	if s.cache != nil {
-		_ = s.cache.Set(ctx, key, c)
+		_ = s.cache.Set(ctx, key, c.ID)
+		_ = s.cache.Set(ctx, fmt.Sprintf("category:id:%d", c.ID), c)
 	}
 
 	return c, nil
 }
 
 func (s *Service) GetAll(ctx context.Context) (CategoryListResponse, error) {
-	key := "categories:all"
-	var categories []models.Category
-
-	if s.cache != nil {
-		found, err := s.cache.Get(ctx, key, &categories)
-		if err == nil && found {
-			return s.toResponse(categories), nil
-		}
-	}
-
 	catList, err := s.repository.FindAll(ctx)
 	if err != nil || catList == nil {
 		return CategoryListResponse{}, err
-	}
-
-	if s.cache != nil {
-		_ = s.cache.Set(ctx, key, catList)
 	}
 
 	return s.toResponse(catList), nil
@@ -96,6 +83,7 @@ func (s *Service) toResponse(categories []models.Category) CategoryListResponse 
 			Name: c.Name,
 		}
 	}
+
 	return CategoryListResponse{
 		Categories: categoryResponses,
 	}
