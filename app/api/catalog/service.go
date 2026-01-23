@@ -3,12 +3,12 @@ package catalog
 import (
 	"context"
 
-	"github.com/mytheresa/go-hiring-challenge/app/api/category"
+	"github.com/mytheresa/go-hiring-challenge/app/models"
 )
 
 type categoryService interface {
-	Get(ctx context.Context, id uint) (*category.Category, error)
-	GetByCode(ctx context.Context, code string) (*category.Category, error)
+	Get(ctx context.Context, id uint) (*models.Category, error)
+	GetByCode(ctx context.Context, code string) (*models.Category, error)
 }
 
 type Service struct {
@@ -23,14 +23,14 @@ func NewService(r Repository, cs categoryService) *Service {
 	}
 }
 
-func (s *Service) GetAll(ctx context.Context, filters FilterParams) ([]Product, int, error) {
+func (s *Service) GetAll(ctx context.Context, filters FilterParams) ([]models.Product, int, error) {
 	if filters.Category != "" {
 		cat, err := s.cs.GetByCode(ctx, filters.Category)
 		if err != nil {
 			return nil, 0, err
 		}
 		if cat == nil {
-			return []Product{}, 0, nil
+			return []models.Product{}, 0, nil
 		}
 		filters.CategoryID = cat.ID
 	}
@@ -51,7 +51,7 @@ func (s *Service) GetAll(ctx context.Context, filters FilterParams) ([]Product, 
 	return products, total, nil
 }
 
-func (s *Service) GetByCode(ctx context.Context, code string) (*Product, error) {
+func (s *Service) GetByCode(ctx context.Context, code string) (*models.Product, error) {
 	product, err := s.r.FindByCode(ctx, code)
 	if err != nil || product == nil {
 		return product, err
