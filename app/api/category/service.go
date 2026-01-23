@@ -35,3 +35,25 @@ func (s *Service) GetByCode(ctx context.Context, code string) (*models.Category,
 
 	return cat, nil
 }
+
+func (s *Service) GetAll(ctx context.Context) (CategoryListResponse, error) {
+	catList, err := s.repository.FindAll(ctx)
+	if err != nil || catList == nil {
+		return CategoryListResponse{}, err
+	}
+
+	return s.toResponse(catList), nil
+}
+
+func (s *Service) toResponse(categories []models.Category) CategoryListResponse {
+	categoryResponses := make([]CategoryResponse, len(categories))
+	for i, c := range categories {
+		categoryResponses[i] = CategoryResponse{
+			Code: c.Code,
+			Name: c.Name,
+		}
+	}
+	return CategoryListResponse{
+		Categories: categoryResponses,
+	}
+}

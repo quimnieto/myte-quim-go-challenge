@@ -11,6 +11,7 @@ import (
 type Repository interface {
 	Find(ctx context.Context, id uint) (*models.Category, error)
 	FindByCode(ctx context.Context, code string) (*models.Category, error)
+	FindAll(ctx context.Context) ([]models.Category, error)
 }
 
 type baseRepository struct {
@@ -40,14 +41,24 @@ func (r *baseRepository) Find(ctx context.Context, id uint) (*models.Category, e
 }
 
 func (r *baseRepository) FindByCode(ctx context.Context, code string) (*models.Category, error) {
-	var entity models.Category
+	var category models.Category
 
-	if err := r.db.WithContext(ctx).Where("code = ?", code).First(&entity).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("code = ?", code).First(&category).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
 		return nil, err
 	}
 
-	return &entity, nil
+	return &category, nil
+}
+
+func (r *baseRepository) FindAll(ctx context.Context) ([]models.Category, error) {
+	var categories []models.Category
+
+	if err := r.db.WithContext(ctx).Find(&categories).Error; err != nil {
+		return nil, err
+	}
+
+	return categories, nil
 }

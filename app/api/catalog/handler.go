@@ -31,15 +31,15 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		PriceLessThan: r.URL.Query().Get("price_less_than"),
 	}
 
-	response, err := h.s.GetAll(r.Context(), filters)
+	res, err := h.s.GetAll(r.Context(), filters)
 	if err != nil {
 		log.Printf("error fetching products: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Printf("error encoding response: %v", err)
+	if err := json.NewEncoder(w).Encode(res); err != nil {
+		log.Printf("error encoding res: %v", err)
 		return
 	}
 }
@@ -53,20 +53,20 @@ func (h *Handler) HandleGetByCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response, err := h.s.GetByCode(r.Context(), code)
+	res, err := h.s.GetByCode(r.Context(), code)
 	if err != nil {
 		log.Printf("error fetching product: %v", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	if response == nil {
+	if res == nil {
 		http.Error(w, "product not found", http.StatusNotFound)
 		return
 	}
 
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Printf("error encoding response: %v", err)
+	if err := json.NewEncoder(w).Encode(res); err != nil {
+		log.Printf("error encoding res: %v", err)
 		return
 	}
 }

@@ -23,25 +23,24 @@ func NewService(r Repository, cs categoryService) *Service {
 	}
 }
 
-func (s *Service) GetAll(ctx context.Context, filters FilterParams) (*ProductListResponse, error) {
+func (s *Service) GetAll(ctx context.Context, filters FilterParams) (ProductListResponse, error) {
+	voidResponse := ProductListResponse{Products: []ProductResponse{}, Total: 0}
+
 	filters, ok, err := s.prepareFilters(ctx, filters)
 	if err != nil || !ok {
-		return &ProductListResponse{Products: []ProductResponse{}, Total: 0}, err
+		return voidResponse, err
 	}
 
 	products, total, err := s.r.FindAll(ctx, filters)
 	if err != nil {
-		return nil, err
+		return voidResponse, err
 	}
 
 	if err := s.enrichProducts(ctx, products); err != nil {
-		return nil, err
+		return voidResponse, err
 	}
 
-	return &ProductListResponse{
-		Products: s.toResponse(products),
-		Total:    total,
-	}, nil
+	return s.toResponse(products, total), nil
 }
 
 func (s *Service) prepareFilters(ctx context.Context, filters FilterParams) (FilterParams, bool, error) {
@@ -96,22 +95,25 @@ func (s *Service) applyPriceInheritance(p *models.Product) {
 	}
 }
 
-func (s *Service) toResponse(products []models.Product) []ProductResponse {
-	result := make([]ProductResponse, len(products))
+func (s *Service) toResponse(products []models.Product, total int) ProductListResponse {
+	productResponses := make([]ProductResponse, len(products))
 	for i, p := range products {
-		result[i] = ProductResponse{
+		productResponses[i] = ProductResponse{
 			Code:     p.Code,
 			Price:    p.Price.String(),
 			Category: s.mapCategory(p.Category),
 		}
 	}
-	return result
+	return ProductListResponse{
+		Products: productResponses,
+		Total:    total,
+	}
 }
 
 func (s *Service) toDetailResponse(p models.Product) ProductDetailResponse {
-	variants := make([]VariantResponse, len(p.Variants))
+	variantResponses := make([]VariantResponse, len(p.Variants))
 	for i, v := range p.Variants {
-		variants[i] = VariantResponse{
+		variantResponses[i] = VariantResponse{
 			Name:  v.Name,
 			SKU:   v.SKU,
 			Price: v.Price.String(),
@@ -122,7 +124,7 @@ func (s *Service) toDetailResponse(p models.Product) ProductDetailResponse {
 		Code:     p.Code,
 		Price:    p.Price.String(),
 		Category: s.mapCategory(p.Category),
-		Variants: variants,
+		Variants: variantResponses,
 	}
 }
 
