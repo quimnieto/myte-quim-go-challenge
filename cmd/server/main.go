@@ -8,11 +8,12 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/joho/godotenv"
-	"github.com/mytheresa/go-hiring-challenge/app/catalog"
+	"github.com/mytheresa/go-hiring-challenge/app/api/catalog"
+	"github.com/mytheresa/go-hiring-challenge/app/api/category"
 	"github.com/mytheresa/go-hiring-challenge/app/database"
-	"github.com/mytheresa/go-hiring-challenge/models"
 )
 
 func main() {
@@ -35,12 +36,23 @@ func main() {
 	defer close()
 
 	// Initialize handlers
-	prodRepo := models.NewProductsRepository(db)
-	cat := catalog.NewCatalogHandler(prodRepo)
+	redisAddr := os.Getenv("REDIS_ADDR")
+	catCache := category.NewRedisCache(redisAddr, 10*time.Minute)
+
+	catRepo := category.NewRepository(db)
+	catService := category.NewService(catRepo, catCache)
+	categoryHandler := category.NewHandler(catService)
+
+	prodRepo := catalog.NewRepository(db)
+	prodService := catalog.NewService(prodRepo, catService)
+	catalogHandler := catalog.NewHandler(prodService)
 
 	// Set up routing
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /catalog", cat.HandleGet)
+	mux.HandleFunc("GET /catalog", catalogHandler.HandleGet)
+	mux.HandleFunc("GET /catalog/{code}", catalogHandler.HandleGetByCode)
+	mux.HandleFunc("GET /categories", categoryHandler.HandleGet)
+	mux.HandleFunc("POST /categories", categoryHandler.HandlePost)
 
 	// Set up the HTTP server
 	srv := &http.Server{

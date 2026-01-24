@@ -1,42 +1,101 @@
 package api
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/mytheresa/go-hiring-challenge/models"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestOKResponse(t *testing.T) {
+	w := httptest.NewRecorder()
+	data := map[string]string{"foo": "bar"}
 
-	type sampleResponse struct {
-		Message string `json:"message"`
-	}
+	OKResponse(w, data)
 
-	sample := sampleResponse{Message: "Success"}
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
 
-	t.Run("succesful http200 json response", func(t *testing.T) {
-		recorder := httptest.NewRecorder()
-		OKResponse(recorder, sample)
+	var res map[string]string
+	err := json.NewDecoder(w.Body).Decode(&res)
+	assert.NoError(t, err)
+	assert.Equal(t, data, res)
+}
 
-		assert.Equal(t, http.StatusOK, recorder.Code, "Expected status code 200 OK")
-		assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"), "Expected Content-Type to be application/json")
+func TestCreatedResponse(t *testing.T) {
+	w := httptest.NewRecorder()
 
-		expected := `{"message":"Success"}`
-		assert.JSONEq(t, expected, recorder.Body.String(), "Response body does not match expected")
-	})
+	CreatedResponse(w)
+
+	assert.Equal(t, http.StatusCreated, w.Code)
+	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
 }
 
 func TestErrorResponse(t *testing.T) {
-	t.Run("json response for a given http status code", func(t *testing.T) {
-		recorder := httptest.NewRecorder()
-		ErrorResponse(recorder, http.StatusInternalServerError, "Some error occurred")
+	w := httptest.NewRecorder()
+	status := http.StatusBadRequest
+	message := "something went wrong"
 
-		assert.Equal(t, http.StatusInternalServerError, recorder.Code, "Expected status code 500 Internal Server Error")
-		assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"), "Expected Content-Type to be application/json")
+	ErrorResponse(w, status, message)
 
-		expected := `{"error":"Some error occurred"}`
-		assert.JSONEq(t, expected, recorder.Body.String(), "Response body does not match expected")
-	})
+	assert.Equal(t, status, w.Code)
+	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
+
+	var res map[string]string
+	err := json.NewDecoder(w.Body).Decode(&res)
+	assert.NoError(t, err)
+	assert.Equal(t, message, res["error"])
+}
+
+func TestHandleError(t *testing.T) {
+	tests := []struct {
+		name           string
+		err            error
+		expectedStatus int
+		expectedMsg    string
+	}{
+		{
+			name:           "bad request - name required",
+			err:            models.ErrNameRequired,
+			expectedStatus: http.StatusBadRequest,
+			expectedMsg:    models.ErrNameRequired.Error(),
+		},
+		{
+			name:           "bad request - code required",
+			err:            models.ErrCodeRequired,
+			expectedStatus: http.StatusBadRequest,
+			expectedMsg:    models.ErrCodeRequired.Error(),
+		},
+		{
+			name:           "conflict - duplicate category code",
+			err:            errors.New("duplicate key: categories_code_key"),
+			expectedStatus: http.StatusConflict,
+			expectedMsg:    "category code already exists",
+		},
+		{
+			name:           "internal server error",
+			err:            errors.New("unexpected database error"),
+			expectedStatus: http.StatusInternalServerError,
+			expectedMsg:    "internal server error",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			HandleError(w, tt.err)
+
+			assert.Equal(t, tt.expectedStatus, w.Code)
+			assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
+
+			var res map[string]string
+			err := json.NewDecoder(w.Body).Decode(&res)
+			assert.NoError(t, err)
+			assert.Equal(t, tt.expectedMsg, res["error"])
+		})
+	}
 }
