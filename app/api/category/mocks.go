@@ -3,7 +3,7 @@ package category
 import (
 	"context"
 
-	"github.com/mytheresa/go-hiring-challenge/app/models"
+	"github.com/mytheresa/go-hiring-challenge/models"
 )
 
 type mockRepository struct {

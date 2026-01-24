@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/mytheresa/go-hiring-challenge/app/api"
-	"github.com/mytheresa/go-hiring-challenge/app/models"
+	"github.com/mytheresa/go-hiring-challenge/models"
 )
 
 type Category = models.Category

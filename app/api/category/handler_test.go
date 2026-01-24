@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mytheresa/go-hiring-challenge/app/models"
+	"github.com/mytheresa/go-hiring-challenge/models"
 	"github.com/stretchr/testify/assert"
 )
 

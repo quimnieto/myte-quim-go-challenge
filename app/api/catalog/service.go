@@ -3,12 +3,12 @@ package catalog
 import (
 	"context"
 
-	"github.com/mytheresa/go-hiring-challenge/app/models"
+	models2 "github.com/mytheresa/go-hiring-challenge/models"
 )
 
 type categoryService interface {
-	Get(ctx context.Context, id uint) (*models.Category, error)
-	GetByCode(ctx context.Context, code string) (*models.Category, error)
+	Get(ctx context.Context, id uint) (*models2.Category, error)
+	GetByCode(ctx context.Context, code string) (*models2.Category, error)
 }
 
 type Service struct {
@@ -60,7 +60,7 @@ func (s *Service) prepareFilters(ctx context.Context, filters FilterParams) (Fil
 	return filters, true, nil
 }
 
-func (s *Service) enrichProduct(ctx context.Context, p *models.Product) error {
+func (s *Service) enrichProduct(ctx context.Context, p *models2.Product) error {
 	cat, err := s.cs.Get(ctx, p.CategoryID)
 	if err != nil {
 		return err
@@ -69,7 +69,7 @@ func (s *Service) enrichProduct(ctx context.Context, p *models.Product) error {
 	return nil
 }
 
-func (s *Service) enrichProducts(ctx context.Context, products []models.Product) error {
+func (s *Service) enrichProducts(ctx context.Context, products []models2.Product) error {
 	for i := range products {
 		if err := s.enrichProduct(ctx, &products[i]); err != nil {
 			return err
@@ -94,7 +94,7 @@ func (s *Service) GetByCode(ctx context.Context, code string) (*ProductDetailRes
 	return &response, nil
 }
 
-func (s *Service) applyPriceInheritance(p *models.Product) {
+func (s *Service) applyPriceInheritance(p *models2.Product) {
 	for i := range p.Variants {
 		if p.Variants[i].Price.IsZero() {
 			p.Variants[i].Price = p.Price
@@ -102,7 +102,7 @@ func (s *Service) applyPriceInheritance(p *models.Product) {
 	}
 }
 
-func (s *Service) toResponse(products []models.Product, total int) ProductListResponse {
+func (s *Service) toResponse(products []models2.Product, total int) ProductListResponse {
 	productResponses := make([]ProductResponse, len(products))
 	for i, p := range products {
 		productResponses[i] = ProductResponse{
@@ -117,7 +117,7 @@ func (s *Service) toResponse(products []models.Product, total int) ProductListRe
 	}
 }
 
-func (s *Service) toDetailResponse(p models.Product) ProductDetailResponse {
+func (s *Service) toDetailResponse(p models2.Product) ProductDetailResponse {
 	variantResponses := make([]VariantResponse, len(p.Variants))
 	for i, v := range p.Variants {
 		variantResponses[i] = VariantResponse{
@@ -135,7 +135,7 @@ func (s *Service) toDetailResponse(p models.Product) ProductDetailResponse {
 	}
 }
 
-func (s *Service) mapCategory(c *models.Category) *CategoryResponse {
+func (s *Service) mapCategory(c *models2.Category) *CategoryResponse {
 	if c == nil {
 		return nil
 	}

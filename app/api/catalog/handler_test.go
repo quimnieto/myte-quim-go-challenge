@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/mytheresa/go-hiring-challenge/app/models"
+	models2 "github.com/mytheresa/go-hiring-challenge/models"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 )
@@ -26,15 +26,15 @@ func TestHandleGet(t *testing.T) {
 	tests := []struct {
 		name           string
 		url            string
-		mockRepo       func(ctx context.Context, filters FilterParams) ([]models.Product, int, error)
+		mockRepo       func(ctx context.Context, filters FilterParams) ([]models2.Product, int, error)
 		expectedStatus int
 		expectedBody   string
 	}{
 		{
 			name: "returns list of products",
 			url:  "/catalog",
-			mockRepo: func(ctx context.Context, filters FilterParams) ([]models.Product, int, error) {
-				return []models.Product{
+			mockRepo: func(ctx context.Context, filters FilterParams) ([]models2.Product, int, error) {
+				return []models2.Product{
 					{Code: "PROD1", Price: decimal.NewFromInt(100)},
 				}, 1, nil
 			},
@@ -44,7 +44,7 @@ func TestHandleGet(t *testing.T) {
 		{
 			name: "returns 500 on repository error",
 			url:  "/catalog",
-			mockRepo: func(ctx context.Context, filters FilterParams) ([]models.Product, int, error) {
+			mockRepo: func(ctx context.Context, filters FilterParams) ([]models2.Product, int, error) {
 				return nil, 0, errors.New("db error")
 			},
 			expectedStatus: http.StatusInternalServerError,
@@ -76,24 +76,24 @@ func TestHandleGetByCode(t *testing.T) {
 	tests := []struct {
 		name           string
 		code           string
-		mockRepo       func(ctx context.Context, code string) (*models.Product, error)
-		mockCat        func(ctx context.Context, id uint) (*models.Category, error)
+		mockRepo       func(ctx context.Context, code string) (*models2.Product, error)
+		mockCat        func(ctx context.Context, id uint) (*models2.Category, error)
 		expectedStatus int
 		expectedBody   string
 	}{
 		{
 			name: "returns product details",
 			code: "PROD001",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
-				return &models.Product{
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
+				return &models2.Product{
 					ID:       1,
 					Code:     "PROD001",
 					Price:    decimal.NewFromFloat(99.99),
-					Category: &models.Category{Code: "c1", Name: "Cat 1"},
+					Category: &models2.Category{Code: "c1", Name: "Cat 1"},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
-				return &models.Category{Code: "c1", Name: "Cat 1"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models2.Category, error) {
+				return &models2.Category{Code: "c1", Name: "Cat 1"}, nil
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody: `{
@@ -106,7 +106,7 @@ func TestHandleGetByCode(t *testing.T) {
 		{
 			name: "returns 404 when not found",
 			code: "NOTFOUND",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
 				return nil, nil
 			},
 			expectedStatus: http.StatusNotFound,
@@ -115,7 +115,7 @@ func TestHandleGetByCode(t *testing.T) {
 		{
 			name: "returns 500 when repo fails",
 			code: "FAIL",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
 				return nil, errors.New("db error")
 			},
 			expectedStatus: http.StatusInternalServerError,

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/mytheresa/go-hiring-challenge/app/models"
+	models2 "github.com/mytheresa/go-hiring-challenge/models"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 )
@@ -26,27 +26,27 @@ func TestServiceFindByCode(t *testing.T) {
 	tests := []struct {
 		name           string
 		code           string
-		mockRepo       func(ctx context.Context, code string) (*models.Product, error)
-		mockCat        func(ctx context.Context, id uint) (*models.Category, error)
+		mockRepo       func(ctx context.Context, code string) (*models2.Product, error)
+		mockCat        func(ctx context.Context, id uint) (*models2.Category, error)
 		expectedErr    error
 		expectedResult func(t *testing.T, result *ProductDetailResponse)
 	}{
 		{
 			name: "returns product with variants with specific prices unchanged",
 			code: "PROD001",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
-				return &models.Product{
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
+				return &models2.Product{
 					ID:         1,
 					Code:       "PROD001",
 					Price:      productPrice,
 					CategoryID: 1,
-					Variants: []models.Variant{
+					Variants: []models2.Variant{
 						{ID: 1, ProductID: 1, Name: "V1", SKU: "VAR001", Price: variantPrice},
 					},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
-				return &models.Category{ID: 1, Code: "test", Name: "Test"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models2.Category, error) {
+				return &models2.Category{ID: 1, Code: "test", Name: "Test"}, nil
 			},
 			expectedResult: func(t *testing.T, result *ProductDetailResponse) {
 				assert.Equal(t, 1, len(result.Variants))
@@ -58,19 +58,19 @@ func TestServiceFindByCode(t *testing.T) {
 		{
 			name: "applies price inheritance to variants without price",
 			code: "PROD001",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
-				return &models.Product{
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
+				return &models2.Product{
 					ID:         1,
 					Code:       "PROD001",
 					Price:      productPrice,
 					CategoryID: 1,
-					Variants: []models.Variant{
+					Variants: []models2.Variant{
 						{ID: 1, ProductID: 1, Name: "V1", SKU: "VAR001", Price: decimal.Zero},
 					},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
-				return &models.Category{ID: 1, Code: "test", Name: "Test"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models2.Category, error) {
+				return &models2.Category{ID: 1, Code: "test", Name: "Test"}, nil
 			},
 			expectedResult: func(t *testing.T, result *ProductDetailResponse) {
 				assert.Equal(t, 1, len(result.Variants))
@@ -80,7 +80,7 @@ func TestServiceFindByCode(t *testing.T) {
 		{
 			name: "returns nil when product not found",
 			code: "NOTFOUND",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
 				return nil, nil
 			},
 			expectedResult: func(t *testing.T, result *ProductDetailResponse) {
@@ -90,7 +90,7 @@ func TestServiceFindByCode(t *testing.T) {
 		{
 			name: "returns error when repository fails",
 			code: "FAIL",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
 				return nil, errors.New("db error")
 			},
 			expectedErr: errors.New("db error"),
@@ -101,17 +101,17 @@ func TestServiceFindByCode(t *testing.T) {
 		{
 			name: "handles product with no variants",
 			code: "PROD001",
-			mockRepo: func(ctx context.Context, code string) (*models.Product, error) {
-				return &models.Product{
+			mockRepo: func(ctx context.Context, code string) (*models2.Product, error) {
+				return &models2.Product{
 					ID:         1,
 					Code:       "PROD001",
 					Price:      productPrice,
 					CategoryID: 1,
-					Variants:   []models.Variant{},
+					Variants:   []models2.Variant{},
 				}, nil
 			},
-			mockCat: func(ctx context.Context, id uint) (*models.Category, error) {
-				return &models.Category{ID: 1, Code: "test", Name: "Test"}, nil
+			mockCat: func(ctx context.Context, id uint) (*models2.Category, error) {
+				return &models2.Category{ID: 1, Code: "test", Name: "Test"}, nil
 			},
 			expectedResult: func(t *testing.T, result *ProductDetailResponse) {
 				assert.Equal(t, 0, len(result.Variants))
